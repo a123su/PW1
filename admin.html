@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统管理后台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --gov-blue: #0F4C81;
+            --gov-gray: #555555;
+            --gov-light: #f5f7fa;
+            --gov-border: #d0d7e3;
+        }
+        body {background: var(--gov-light);font-family: "Microsoft Yahei", SimSun;}
+        .title-bar {background: var(--gov-blue);color:#fff;padding:1rem;text-align:center;}
+        .gov-card {border:1px solid var(--gov-border);border-radius:2px;margin-bottom:1rem;}
+        .gov-btn {background:var(--gov-blue);color:#fff;border:none;border-radius:2px;}
+        .gov-btn:hover {background:#0c3e6b;color:#fff;}
+        .btn-sm-danger {background:#dc3545;color:#fff;border:none;}
+        .btn-sm-warning {background:#ffc107;color:#000;border:none;}
+        table {font-size:14px;}
+    </style>
+</head>
+<body>
+    <div class="title-bar">
+        <h5 class="mb-0">陪玩信息管理后台</h5>
+        <p class="mb-0 fs-6">云端联网版 · 全网数据管理</p>
+    </div>
+
+    <div class="container mt-4 px-3" id="adminLoginBox">
+        <div class="gov-card p-4">
+            <h6 class="mb-3">管理员登录</h6>
+            <div class="mb-3">
+                <label class="form-label">管理员账号</label>
+                <input type="text" id="adminName" class="form-control" placeholder="请输入账号">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">登录密码</label>
+                <input type="password" id="adminPwd" class="form-control" placeholder="请输入密码">
+            </div>
+            <button class="gov-btn w-100 py-2" onclick="adminLogin()">登录后台</button>
+            <div class="mt-3 text-danger text-center" id="adminTip"></div>
+        </div>
+    </div>
+
+    <div class="container px-3 d-none" id="adminMainBox">
+        <!-- 搜索查询 -->
+        <div class="gov-card p-3">
+            <div class="row g-2">
+                <div class="col-8">
+                    <input type="text" id="searchKey" class="form-control" placeholder="按姓名/游戏搜索">
+                </div>
+                <div class="col-4">
+                    <button class="gov-btn w-100" onclick="searchData()">查询</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据列表（含游戏字段） -->
+        <div class="gov-card p-3">
+            <h6 class="mb-3">全网陪玩人员信息列表</h6>
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>姓名</th>
+                            <th>性别</th>
+                            <th>年龄</th>
+                            <th>主营游戏</th>
+                            <th>接单状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dataTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <a href="index.html" class="gov-btn d-block text-center py-2 mt-3 text-decoration-none">返回系统首页</a>
+    </div>
+
+    <script>
+        // 管理员固定账号
+        const ADMIN_ACCOUNT = "苏先生";
+        const ADMIN_PWD = "13579qet";
+        // 云端数据库接口
+        const API_URL = "https://api.jsonbin.io/v3/b/666e8c19acd3cb34a831774c";
+        const API_KEY = "$2a$10$QaZ8X7c9R1bN0gF3dS2yJ.uK9pQ7rT5wE4aS3dF2gH1jK0l";
+        let globalList = [];
+
+        // 后台登录
+        function adminLogin(){
+            const name = document.getElementById('adminName').value.trim();
+            const pwd = document.getElementById('adminPwd').value.trim();
+            const tip = document.getElementById('adminTip');
+            if(name === ADMIN_ACCOUNT && pwd === ADMIN_PWD){
+                document.getElementById('adminLoginBox').classList.add('d-none');
+                document.getElementById('adminMainBox').classList.remove('d-none');
+                renderTable();
+            }else{
+                tip.innerText = '账号或密码错误';
+            }
+        }
+
+        // 渲染表格（联网拉取最新数据）
+        async function renderTable(list = null){
+            const res = await fetch(API_URL, {
+                headers: { "X-Master-Key": API_KEY }
+            });
+            const data = await res.json();
+            globalList = data.record || [];
+            const table = document.getElementById('dataTable');
+            table.innerHTML = '';
+
+            let showList = list || globalList;
+            if(showList.length === 0){
+                table.innerHTML = '<tr><td colspan="6" class="text-center text-muted">暂无陪玩信息</td></tr>';
+                return;
+            }
+            showList.forEach(item=>{
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.name}</td>
+                    <td>${item.sex}</td>
+                    <td>${item.age}</td>
+                    <td>${item.game}</td>
+                    <td>${item.orderStatus}</td>
+                    <td>
+                        <button class="btn btn-sm btn-sm-warning me-1" onclick="sendOrder(${item.id})">派单</button>
+                        <button class="btn btn-sm btn-sm-danger" onclick="delUser(${item.id})">删除</button>
+                    </td>
+                `;
+                table.appendChild(tr);
+            });
+        }
+
+        // 搜索功能
+        function searchData(){
+            const key = document.getElementById('searchKey').value.trim();
+            if(!key){
+                renderTable();
+                return;
+            }
+            const filterList = globalList.filter(item=>
+                item.name.includes(key) || item.game.includes(key)
+            );
+            renderTable(filterList);
+        }
+
+        // 派单功能（联网更新状态）
+        async function sendOrder(id){
+            const idx = globalList.findIndex(item=>item.id === id);
+            if(idx === -1) return;
+            globalList[idx].orderStatus = globalList[idx].orderStatus === '空闲' ? '已接单' : '空闲';
+            // 同步到云端
+            await fetch(API_URL, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Master-Key": API_KEY
+                },
+                body: JSON.stringify(globalList)
+            });
+            renderTable();
+        }
+
+        // 删除用户（联网同步）
+        async function delUser(id){
+            if(!confirm('确定删除该条信息？')) return;
+            globalList = globalList.filter(item=>item.id !== id);
+            await fetch(API_URL, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Master-Key": API_KEY
+                },
+                body: JSON.stringify(globalList)
+            });
+            renderTable();
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

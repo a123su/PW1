@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>陪玩前台 - 注册登录</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --gov-blue: #0F4C81;
+            --gov-gray: #555555;
+            --gov-light: #f5f7fa;
+            --gov-border: #d0d7e3;
+        }
+        body {background: var(--gov-light);font-family: "Microsoft Yahei", SimSun;}
+        .title-bar {background: var(--gov-blue);color:#fff;padding:1rem;text-align:center;}
+        .gov-card {border:1px solid var(--gov-border);border-radius:2px;}
+        .gov-btn {background:var(--gov-blue);color:#fff;border:none;border-radius:2px;}
+        .gov-btn:hover {background:#0c3e6b;color:#fff;}
+        .tab-active {border-bottom:3px solid var(--gov-blue) !important;color:var(--gov-blue) !important;}
+    </style>
+</head>
+<body>
+    <div class="title-bar">
+        <h5 class="mb-0">陪玩前台服务中心</h5>
+    </div>
+
+    <div class="container mt-4 px-3">
+        <ul class="nav nav-tabs mb-4" id="tabBox">
+            <li class="nav-item flex-fill">
+                <button class="nav-link tab-active w-100" onclick="switchTab('login')">账号登录</button>
+            </li>
+            <li class="nav-item flex-fill">
+                <button class="nav-link w-100" onclick="switchTab('reg')">账号注册</button>
+            </li>
+        </ul>
+
+        <!-- 登录区域 -->
+        <div class="gov-card p-4" id="loginBox">
+            <div class="mb-3">
+                <label class="form-label">账号名称</label>
+                <input type="text" id="loginName" class="form-control" placeholder="请输入注册姓名">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">登录密码</label>
+                <input type="password" id="loginPwd" class="form-control" placeholder="请输入密码">
+            </div>
+            <button class="gov-btn w-100 py-2" onclick="login()">立即登录</button>
+            <div class="mt-3 text-danger text-center" id="loginTip"></div>
+        </div>
+
+        <!-- 注册区域（新增游戏选择） -->
+        <div class="gov-card p-4 d-none" id="regBox">
+            <div class="mb-3">
+                <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                <input type="text" id="regName" class="form-control" placeholder="请输入真实姓名">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">性别 <span class="text-danger">*</span></label>
+                <select id="regSex" class="form-select">
+                    <option value="">请选择性别</option>
+                    <option value="男">男</option>
+                    <option value="女">女</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">年龄 <span class="text-danger">*</span>（未满16周岁禁止注册）</label>
+                <input type="number" id="regAge" class="form-control" placeholder="请输入年龄">
+            </div>
+            <!-- 新增：陪玩游戏 -->
+            <div class="mb-3">
+                <label class="form-label">主营陪玩游戏 <span class="text-danger">*</span></label>
+                <select id="regGame" class="form-select">
+                    <option value="">请选择游戏</option>
+                    <option value="王者荣耀">王者荣耀</option>
+                    <option value="和平精英">和平精英</option>
+                    <option value="英雄联盟">英雄联盟</option>
+                    <option value="穿越火线">穿越火线</option>
+                    <option value="其他游戏">其他游戏</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">设置密码 <span class="text-danger">*</span></label>
+                <input type="password" id="regPwd" class="form-control" placeholder="请设置登录密码">
+            </div>
+            <button class="gov-btn w-100 py-2" onclick="register()">提交注册</button>
+            <div class="mt-3 text-danger text-center" id="regTip"></div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <a href="index.html" class="text-decoration-none text-secondary">返回系统首页</a>
+        </div>
+    </div>
+
+    <script>
+        // 云端数据库接口（全局统一，所有页面共用）
+        const API_URL = "https://api.jsonbin.io/v3/b/666e8c19acd3cb34a831774c";
+        const API_KEY = "$2a$10$QaZ8X7c9R1bN0gF3dS2yJ.uK9pQ7rT5wE4aS3dF2gH1jK0l";
+
+        // 标签切换
+        function switchTab(type){
+            const loginBox = document.getElementById('loginBox');
+            const regBox = document.getElementById('regBox');
+            const tabs = document.querySelectorAll('.nav-link');
+            tabs.forEach(t=>t.classList.remove('tab-active'));
+            if(type === 'login'){
+                tabs[0].classList.add('tab-active');
+                loginBox.classList.remove('d-none');
+                regBox.classList.add('d-none');
+            }else{
+                tabs[1].classList.add('tab-active');
+                loginBox.classList.add('d-none');
+                regBox.classList.remove('d-none');
+            }
+        }
+
+        // 注册逻辑：联网提交数据，全网同步
+        async function register(){
+            const name = document.getElementById('regName').value.trim();
+            const sex = document.getElementById('regSex').value;
+            const age = parseInt(document.getElementById('regAge').value);
+            const game = document.getElementById('regGame').value;
+            const pwd = document.getElementById('regPwd').value.trim();
+            const tip = document.getElementById('regTip');
+
+            if(!name || !sex || !age || !game || !pwd){
+                tip.innerText = '请完整填写所有必填项';
+                tip.className = 'text-danger';
+                return;
+            }
+            if(age < 16){
+                tip.innerText = '年龄未满16周岁，无法注册账号';
+                tip.className = 'text-danger';
+                return;
+            }
+
+            // 获取云端全部数据
+            const res = await fetch(API_URL, {
+                headers: { "X-Master-Key": API_KEY }
+            });
+            const data = await res.json();
+            let list = data.record || [];
+
+            // 账号查重
+            if(list.find(item => item.name === name)){
+                tip.innerText = '该账号已存在，请直接登录';
+                tip.className = 'text-danger';
+                return;
+            }
+
+            // 组装新用户数据
+            const newUser = {
+                id: Date.now(),
+                name, sex, age, game, pwd,
+                orderStatus: "空闲",
+                createTime: new Date().toLocaleString()
+            };
+            list.push(newUser);
+
+            // 提交到云端数据库（全网同步）
+            await fetch(API_URL, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-Master-Key": API_KEY
+                },
+                body: JSON.stringify(list)
+            });
+
+            tip.innerText = '注册成功！数据已同步云端，请登录';
+            tip.className = 'text-success';
+            // 清空表单
+            document.getElementById('regName').value = '';
+            document.getElementById('regSex').value = '';
+            document.getElementById('regAge').value = '';
+            document.getElementById('regGame').value = '';
+            document.getElementById('regPwd').value = '';
+        }
+
+        // 登录逻辑：登录成功跳转个人资料页
+        async function login(){
+            const name = document.getElementById('loginName').value.trim();
+            const pwd = document.getElementById('loginPwd').value.trim();
+            const tip = document.getElementById('loginTip');
+
+            const res = await fetch(API_URL, {
+                headers: { "X-Master-Key": API_KEY }
+            });
+            const data = await res.json();
+            const list = data.record || [];
+            const user = list.find(item => item.name === name && item.pwd === pwd);
+
+            if(user){
+                tip.innerText = '登录成功，正在跳转个人资料...';
+                tip.className = 'text-success';
+                // 存储当前登录用户，跳转到资料页
+                sessionStorage.setItem("currentUser", JSON.stringify(user));
+                setTimeout(()=>{
+                    window.location.href = "profile.html";
+                }, 800);
+            }else{
+                tip.innerText = '账号或密码错误，请重新输入';
+                tip.className = 'text-danger';
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

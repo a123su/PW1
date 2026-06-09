@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人资料中心</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --gov-blue: #0F4C81;
+            --gov-gray: #555555;
+            --gov-light: #f5f7fa;
+            --gov-border: #d0d7e3;
+        }
+        body {background: var(--gov-light);font-family: "Microsoft Yahei", SimSun;}
+        .title-bar {background: var(--gov-blue);color:#fff;padding:1rem;text-align:center;}
+        .gov-card {border:1px solid var(--gov-border);border-radius:2px;}
+        .gov-btn {background:var(--gov-blue);color:#fff;border:none;border-radius:2px;}
+        .gov-btn:hover {background:#0c3e6b;color:#fff;}
+        .info-item {padding: 12px 0;border-bottom: 1px solid var(--gov-border);}
+    </style>
+</head>
+<body>
+    <div class="title-bar">
+        <h5 class="mb-0">个人资料中心</h5>
+    </div>
+
+    <div class="container mt-4 px-3">
+        <div class="gov-card p-4">
+            <h6 class="mb-4 text-center">陪玩个人信息</h6>
+            <div id="userInfo">
+                <!-- 动态渲染个人资料 -->
+            </div>
+        </div>
+
+        <div class="mt-4 d-grid gap-2">
+            <a href="front.html" class="gov-btn py-2 text-decoration-none text-center">返回登录页</a>
+            <a href="index.html" class="btn btn-outline-secondary py-2 text-decoration-none text-center">返回首页</a>
+        </div>
+    </div>
+
+    <script>
+        const user = JSON.parse(sessionStorage.getItem("currentUser"));
+        const infoBox = document.getElementById("userInfo");
+
+        if(!user){
+            infoBox.innerHTML = '<p class="text-center text-danger">请先登录账号</p>';
+        }else{
+            infoBox.innerHTML = `
+                <div class="info-item"><span class="text-muted">姓名：</span>${user.name}</div>
+                <div class="info-item"><span class="text-muted">性别：</span>${user.sex}</div>
+                <div class="info-item"><span class="text-muted">年龄：</span>${user.age} 岁</div>
+                <div class="info-item"><span class="text-muted">主营游戏：</span>${user.game}</div>
+                <div class="info-item"><span class="text-muted">当前接单状态：</span>${user.orderStatus}</div>
+                <div class="info-item"><span class="text-muted">注册时间：</span>${user.createTime}</div>
+            `;
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
